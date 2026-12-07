@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>メモリの Dreaming 試行 診断レポート 2026-12-07</title>
+    <style>
+      :root {
+        --blue: #0068b6;
+        --red: #fb4113;
+        --ink: #221714;
+        --line: #d9dee5;
+        --bg: #f6f8fb;
+        --soft: #eaf3fb;
+        --warn: #fff4ef;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+        color: var(--ink);
+        background: #fff;
+        font-size: 17px;
+        line-height: 1.75;
+      }
+      header {
+        background: var(--blue);
+        color: #fff;
+        padding: 32px 40px 28px;
+      }
+      header h1 {
+        margin: 0 0 6px;
+        font-size: 30px;
+        line-height: 1.4;
+      }
+      header p {
+        margin: 0;
+        font-size: 17px;
+        opacity: 0.92;
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 28px 40px 64px;
+      }
+      h2 {
+        font-size: 25px;
+        border-left: 6px solid var(--blue);
+        padding-left: 12px;
+        margin: 44px 0 14px;
+      }
+      h3 {
+        font-size: 20px;
+        margin: 26px 0 10px;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin: 8px 0 10px;
+      }
+      .kpi {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px 18px;
+      }
+      .kpi .n {
+        font-size: 36px;
+        font-weight: 700;
+        color: var(--blue);
+        line-height: 1.2;
+      }
+      .kpi .l {
+        font-size: 17px;
+      }
+      .kpi .s {
+        font-size: 15.5px;
+        color: #555;
+        margin-top: 4px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 10px 0 18px;
+        font-size: 17px;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 8px 10px;
+        vertical-align: top;
+        text-align: left;
+      }
+      th {
+        background: var(--soft);
+        font-weight: 700;
+      }
+      code {
+        font-family: Consolas, "BIZ UDGothic", monospace;
+        font-size: 15.5px;
+        background: #f1f3f6;
+        padding: 1px 5px;
+        border-radius: 4px;
+        word-break: break-all;
+      }
+      .note {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin: 12px 0;
+      }
+      .warn {
+        background: var(--warn);
+        border: 1px solid #f6c3ae;
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin: 12px 0;
+      }
+      .rec {
+        display: inline-block;
+        background: var(--red);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        padding: 1px 9px;
+        border-radius: 20px;
+        margin-right: 6px;
+      }
+      .tag {
+        display: inline-block;
+        border: 1px solid var(--blue);
+        color: var(--blue);
+        font-size: 13.5px;
+        padding: 0 7px;
+        border-radius: 20px;
+        white-space: nowrap;
+      }
+      .tag.r {
+        border-color: var(--red);
+        color: var(--red);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 18px;
+      }
+      .card h4 {
+        margin: 0 0 6px;
+        font-size: 18px;
+      }
+      ol,
+      ul {
+        padding-left: 1.4em;
+      }
+      li {
+        margin: 3px 0;
+      }
+      .small {
+        font-size: 17px;
+        color: #444;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        margin-top: 48px;
+        padding-top: 14px;
+        font-size: 15px;
+        color: #555;
+      }
+      @media (max-width: 760px) {
+        header,
+        main {
+          padding-left: 18px;
+          padding-right: 18px;
+        }
+        .kpis {
+          grid-template-columns: 1fr 1fr;
+        }
+        .two {
+          grid-template-columns: 1fr;
+        }
+        table {
+          font-size: 16px;
+          display: block;
+          overflow-x: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Claude Code メモリの「Dreaming」試行 診断レポート</h1>
+      <p>
+        2026-12-07 実施（1 回目・手動）／対象:
+        <code style="background: rgba(255, 255, 255, 0.18); color: #fff"
+          >~/.claude/projects/C--Users-suzuk-------/memory/</code
+        >（328
+        本・2.7MB）／診断は読み取りのみ。変更はこの後の承認分だけ適用します
+      </p>
+    </header>
+    <main>
+      <h2>1. 結論</h2>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="n">22</div>
+          <div class="l">memory 内の古い事実</div>
+          <div class="s">うち 12 件は未送付ページの旧額（顧問 240 万）</div>
+        </div>
+        <div class="kpi">
+          <div class="n">12</div>
+          <div class="l">重複グループ</div>
+          <div class="s">統合の意味があるもの 6・内容の食い違い 3</div>
+        </div>
+        <div class="kpi">
+          <div class="n">39</div>
+          <div class="l">索引から外すリンク（移動候補）</div>
+          <div class="s">107 → 69 本。本体ファイルはすべて残す</div>
+        </div>
+        <div class="kpi">
+          <div class="n">5</div>
+          <div class="l">常時読込層への昇格候補</div>
+          <div class="s">推奨は 3 件。ほかに要本人確認 9 件</div>
+        </div>
+      </div>
+      <ul>
+        <li>
+          <b>ログ・正本との照合による訂正は効きました。</b>索引に「本番は
+          de137fa」「次は cc235」「初回待ち」「別の社での通しは 0
+          回」と書いてありましたが、4
+          件とも現実と違っていました。毎回の応答に、誤った前提が持ち越されていたことになります。
+        </li>
+        <li>
+          <b>一番実害が大きいのは memory の外です。</b>未送付のご支援一覧 12
+          社のページで、顧問の額が旧額のままです。現役の雛形 6
+          ファイル（プラグイン 3 件を含めると 9
+          か所）にも旧額が残っています。memory
+          側では「送る前に差し替え」と注記するところまでを行い、ページと雛形の修正は後続の作業に分けます（7
+          章）。
+        </li>
+        <li>
+          <b>索引</b>は 12,527B・60 行です。A案を適用すると、直後に 8,576B・54
+          行になります。12-08 の面談が済んで 12-07〜08 の行を移せば、約 7.7KB で
+          8KB 以内に戻ります。<span class="rec">推奨</span>A案（3 章）。
+        </li>
+        <li>
+          <b>定期化</b>は、固定の cron
+          にしない案です。正本の変更をきっかけに動かす形を提案します。登録はしていません（6
+          章）。
+        </li>
+      </ul>
+
+      <h2>2. 記事の根拠と、当社の現状</h2>
+      <p class="small">
+        出典: Anthropic Engineering「The components of agent memory」（Lance
+        Martin、2026-11-06）<br />
+        <code
+          >https://www.anthropic.com/engineering/components-of-agent-memory</code
+        ><br />
+        本日、原文を取得して要旨を確認しました。下は要約で、引用ではありません。
+      </p>
+      <table>
+        <tr>
+          <th style="width: 26%">記事が挙げる Dreaming の作業</th>
+          <th style="width: 30%">当社の現状（試行前）</th>
+          <th>今回の試行で出たもの</th>
+        </tr>
+        <tr>
+          <td>記憶ノートを元のログと照らして検証し、書き直す</td>
+          <td>
+            <span class="tag r">仕組みなし</span> 今日の雛形の旧額 240
+            万も手で気づいた
+          </td>
+          <td>古い事実 22 件（4 章）。根拠は会話ログ・送信箱・正本のパス</td>
+        </tr>
+        <tr>
+          <td>wiki のように再構成する（重複を統合し、原典と照合する）</td>
+          <td>
+            <span class="tag">一部</span> /skill-memory-audit のレーン E（手動）
+          </td>
+          <td>重複 12 グループと統合案（5 章）</td>
+        </tr>
+        <tr>
+          <td>
+            重要な記憶を毎回読まれる上位層へ昇格させる。上位層は小さく保ち、詳細は下位へ移してリンクを残す
+          </td>
+          <td>
+            <span class="tag">人手</span> rules/ への蒸留は会話ログ分が 08-07
+            で止まっている
+          </td>
+          <td>昇格候補 5 件（推奨 3）と、索引の縮小案（3 章）</td>
+        </tr>
+        <tr>
+          <td>目的に合わせて、記憶の育て方そのものを直す</td>
+          <td><span class="tag">人手</span> 索引の自主上限 8KB</td>
+          <td>定期化の案（6 章）</td>
+        </tr>
+      </table>
+      <div class="note">
+        <b>裁定に使う記事の根拠（2 点）</b>
+        <ol>
+          <li>
+            <b>最上位の層は小さく、索引として保つ。</b
+            >注入した記憶はトークンを使います。記事は、指示ファイルが長いほど守られにくくなるとも述べています。詳細は下の層に置き、上にはリンクだけを残す、という勧めです。Claude
+            Code が読むのは MEMORY.md の先頭 200 行か 25KB
+            までで、その部分が「何がどこにあるか」の索引になります。
+          </li>
+          <li>
+            <b>誤ったメモは毎回のセッションに持ち越される。</b
+            >上位層に昇格した誤ったノートは、毎回読まれて信頼されます。記事には、ゲームを使った実験で、誤ったノートのせいで同じ失敗を
+            3 回繰り返した例が出てきます。
+          </li>
+        </ol>
+        <p class="small" style="margin: 0">
+          記事に書かれていないことが 2
+          つあります。①「誤りが方針として固まる」という言い方はありません。記事が書いているのは「毎回持ち越される」までです。②人によるレビューや承認の工程にも触れていません。今回の承認ゲートは、当社の規則（feedback-rules
+          の A2・A3・A5）として足したものです。
+        </p>
+      </div>
+
+      <h2>
+        3. 常時読込層（MEMORY.md）を小さくする — 台帳 2026-11-28 行の裁定材料
+      </h2>
+      <table>
+        <tr>
+          <th></th>
+          <th>バイト数</th>
+          <th>行数</th>
+          <th>索引のリンク</th>
+          <th>メモ</th>
+        </tr>
+        <tr>
+          <td>現状（23:06 実測）</td>
+          <td>12,527</td>
+          <td>60</td>
+          <td>107</td>
+          <td>
+            自主上限 8KB を 4.3KB 超過。最長は顧客公開物の 1 行（3,285B＝全体の
+            26%）
+          </td>
+        </tr>
+        <tr>
+          <td><b>A案 適用直後</b></td>
+          <td><b>8,576</b></td>
+          <td>54</td>
+          <td>69</td>
+          <td>下書き: <code>work/06_MEMORY_draft.md</code></td>
+        </tr>
+        <tr>
+          <td>12-08 の面談後</td>
+          <td>約 7,700</td>
+          <td>53</td>
+          <td>—</td>
+          <td>
+            並行セッションが今日書いた 12-07〜08 の行（約 900B）を移したとき
+          </td>
+        </tr>
+      </table>
+      <div class="two">
+        <div class="card">
+          <h4><span class="rec">推奨</span>A案 さらに移す（8KB を守る）</h4>
+          <ul class="small">
+            <li>
+              顧客公開物の行は「社名で memory/ を
+              Grep」という指示と旧額の警告だけにし、22
+              社の一覧はアーカイブ索引の「2026-12-07」節へ移す。今日の 12-07〜08
+              分は原文のまま残す
+            </li>
+            <li>
+              常時読込の rules とそっくり同じことを言っている 3 行を外す（モデル
+              3 層、cloudflared、Chatwork MCP）。Chatwork
+              の文字化けの行は、より新しい投稿手順の memory へ差し替える
+            </li>
+            <li>
+              済んだもの・古い数字を外す（初回待ち判定、/flow
+              新設、cc235、de137fa、Workflow のリンク＝12-01 から deny）
+            </li>
+            <li>
+              フォロー文面の 3 行を 1
+              行にまとめ、各行の説明を短くする（中身は本体にある）
+            </li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>B案 上限を 12KB に改める ／ C案 現状のまま</h4>
+          <ul class="small">
+            <li>
+              B案:
+              本体の読込上限（25KB）までは余裕があるので、壊れはしない。ただし記事の根拠
+              1 に反し、超過分の約 4KB が毎回の応答で読まれ続ける
+            </li>
+            <li>
+              C案: 今回見つかった古い 4 行（de137fa・cc235・初回待ち・通し 0
+              回）が毎回持ち越され続ける。記事の根拠 2 そのもの
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="note">
+        <b>根拠 2 を当社の索引で見ると</b><br />
+        ・<b>誤ったメモが毎回効いている例</b>: 13 行目「本番は de137fa」（本体は
+        12-05 時点で 2240d2c）。11 行目「記録上の次は
+        cc235」は、本体にある「10-28 以降の 5
+        本以上が未回収」という但し書きを落としているので、誤採番を誘います。<br />
+        ・<b>正しいメモが毎回効いている例</b>: 56
+        行目の価格の行「顧問=月10万×12か月…（12-07 改定・旧
+        年額240万）」。今日の改定を毎回の応答に届けて、旧額の再生産を止めています。<b
+          >A案でもこの行は残します。</b
+        ><br />
+        索引に載る行は、正しければ毎回効き、誤っていれば毎回害になります。だから小さくして、そのぶん正しさを保ちやすくする、というのが
+        A案の理屈です。
+      </div>
+
+      <h2>4. 訂正 — 古くなった事実・誤っている事実</h2>
+      <h3>4-1. memory 内（今回の承認で直せるもの）22 件</h3>
+      <table>
+        <tr>
+          <th style="width: 4%">#</th>
+          <th style="width: 24%">memory（パス:行）</th>
+          <th style="width: 22%">古い記述</th>
+          <th style="width: 24%">いまの事実</th>
+          <th>根拠</th>
+        </tr>
+        <tr>
+          <td>1</td>
+          <td><code>rizap100-program.md:13</code></td>
+          <td>伴走期は「顧問=月換算20万」に接続</td>
+          <td>
+            顧問は 12-07 に月10万×12へ改定（Bootcamp の伴走期 月20万はそのまま）
+          </td>
+          <td><code>ai-support-page/references/comix_facts.md:22,138</code></td>
+        </tr>
+        <tr>
+          <td>2–13</td>
+          <td>
+            未送付のご支援一覧ほか 12 社の本体:
+            csp・kemuri・peg・kaifp・hokoji・imahayari・nexuslink・standingovation・withgyosei・foodslinks・matsuojujidou-next・valancefile-advisor-flow
+          </td>
+          <td>
+            公開ページの顧問が旧額（08 章の回収試算の初期値 240
+            万、費用表など。valancefile は一括 220 万・お試しの旧体系）
+          </td>
+          <td>
+            送る前に新額への差し替えが要る。memory
+            には「旧額のまま公開・送る前に差し替え」と 1 行注記する
+          </td>
+          <td>
+            <code>comix_facts.md:138</code>、各本体の該当行（<code
+              >work/01_price_facts.md</code
+            >
+            B 表）
+          </td>
+        </tr>
+        <tr>
+          <td>14</td>
+          <td><code>fukashiken-techno-ai-plan-20261127.md:18</code></td>
+          <td>メール文面は渡しただけで「送信はしていない」</td>
+          <td>
+            11-27 11:56 に本人が送信済み（ページ URL と
+            PPTX。本文に価格なし）。その後も「お礼と補足」「御礼・議事録共有」を送信
+          </td>
+          <td>
+            Gmail 送信箱（件名「本日のお礼と『6か月の実装計画』のご共有」）
+          </td>
+        </tr>
+        <tr>
+          <td>15</td>
+          <td><code>MEMORY.md:13</code>（LLMO）</td>
+          <td>本番は de137fa</td>
+          <td>本番は 2240d2c（12-05）</td>
+          <td><code>llmo-analyzer-refactor-20261128.md:3</code></td>
+        </tr>
+        <tr>
+          <td>16</td>
+          <td>
+            <code>MEMORY.md:8</code>・<code
+              >advisor-flow-page-skill-20261202.md:3,16</code
+            >
+          </td>
+          <td>別の社での通しは 0 回</td>
+          <td>12-07 にアンドパブリックで /flow を通した</td>
+          <td><code>andpublic-advisor-flow-20261207.md:3,11</code></td>
+        </tr>
+        <tr>
+          <td>17</td>
+          <td>
+            <code>MEMORY.md:14</code>・<code
+              >comixos-sentinel-firstrun-20261115.md</code
+            >
+          </td>
+          <td>11/16 朝の .done 実測が残作業</td>
+          <td>11-16・11-17 の .done が実在する（完了）</td>
+          <td>
+            <code>~/.claude/sessions/morning-directive-2026111{6,7}.done</code
+            >（ls 実測）
+          </td>
+        </tr>
+        <tr>
+          <td>18</td>
+          <td><code>MEMORY.md:14</code>（Slack 受信箱）</td>
+          <td>xoxp 待ち</td>
+          <td>
+            本体は「実 Slack
+            で検証済み・未コミット」。残りはスレッド返信の実送信確認
+          </td>
+          <td><code>comix-os-slack-inbox-20261113.md</code> description</td>
+        </tr>
+        <tr>
+          <td>19</td>
+          <td><code>MEMORY.md:11</code></td>
+          <td>記録上の次は cc235</td>
+          <td>10-28 以降の公開 5 本以上の番号が未回収。採番は本人確認が先</td>
+          <td><code>note-cc-series-status.md:18,20</code></td>
+        </tr>
+        <tr>
+          <td>20</td>
+          <td><code>model-structure-3tier-20260923.md:3,11</code></td>
+          <td>切り札 Fable 5.1・旧価格</td>
+          <td>Fable 5.2（$8/$40・<code>fable-arbiter</code>・effort high）</td>
+          <td><code>rules/subagent-model-optimization.md</code>（常時読込）</td>
+        </tr>
+        <tr>
+          <td>21</td>
+          <td><code>subagent-model-watch.md</code></td>
+          <td>環境変数が全部を上書き・4 層体制</td>
+          <td>
+            呼び出し時 model ＞ 定義 ＞
+            環境変数（未指定時の既定だけ）。環境変数は未設定
+          </td>
+          <td>同上 ＋ <code>settings.json</code> の実測</td>
+        </tr>
+        <tr>
+          <td>22</td>
+          <td>
+            <code>env-audit-weekly-hook.md:3,12</code
+            >（＋<code>skill-audit-refactor-automation.md</code>）
+          </td>
+          <td>SessionStart フックで週次自動実行</td>
+          <td>
+            07-12 に biz_cockpit_weekly.sh へ置換済み。settings.json に参照は 0
+            件。/skill-memory-audit は手動のみ
+          </td>
+          <td>
+            <code>rules/agents-cron.md:50</code>、settings.json の grep（0 件）
+          </td>
+        </tr>
+      </table>
+      <p class="small">
+        訂正の仕方: 原文は消さず、本体の該当箇所に「【12-07 訂正】…（根拠）」を
+        1 行足します。索引の行は 3 章の A案で直します。
+      </p>
+
+      <h3>4-2. memory 外（今回は直さず、後続の作業にするもの）</h3>
+      <table>
+        <tr>
+          <th style="width: 26%">場所</th>
+          <th style="width: 34%">古い記述</th>
+          <th>扱い</th>
+        </tr>
+        <tr>
+          <td>
+            現役の雛形 6 ファイル:
+            <code
+              >comix-ai-proposal-builder/references/evidence_deck_pled_spec.json</code
+            >（222・346・355・385
+            行）／<code>ceo-ai-bootcamp-deck/scripts/build_merged_animal.js</code>・<code>_v2.js</code>／<code>.codex/skills/comix-service-lineup</code>（build.mjs・baseline-content.json）／<code
+              >ai-support-page/assets/example_page.html</code
+            >
+          </td>
+          <td>
+            顧問 年額240万・月換算20万。385
+            行の「約5件」は額から逆算した値なので、計算し直しが要る。example_page
+            は「分量と調子の参考」として本文担当に読ませる経路がある
+          </td>
+          <td>後続のセッションで直し、ビルドして確かめる</td>
+        </tr>
+        <tr>
+          <td>
+            プラグイン版 3 件（My Uploads 由来の写し）:
+            <code>comix-advisor-proposal-deck</code
+            >・<code>comix-genai-advisor-deck15</code>・<code
+              >ceo-ai-bootcamp-deck</code
+            >
+          </td>
+          <td>年額240万、277社・74名</td>
+          <td>
+            アプリが同期のたびに上書きするので、手元を直しても戻ります。<b
+              >鈴木さんが My Uploads で再アップロード</b
+            >する作業です。同じ名前のローカル版と並ぶので、プラグイン版が呼ばれると旧額のデックが出ます
+          </td>
+        </tr>
+        <tr>
+          <td>
+            実績の数字: ceo-ai-bootcamp-deck（SKILL.md・references・build
+            系）、comix-genai-advisor-deck15/build_deck.js、executive-proposal-pptx/references/15page-structure.md、note-weekly-news-batch/templates/writer_prompt_template.md
+            ほか
+          </td>
+          <td>277社・74名（正本は 304社・88人）</td>
+          <td>
+            雛形の修正とまとめて直す。<code>_build_*</code>
+            の退避版は過去の記録なので触らない
+          </td>
+        </tr>
+        <tr>
+          <td><code>rules/business-context.md</code> 公開規約</td>
+          <td>
+            memory
+            <code>github-pages-safe-browsing-flag</code>
+            を参照しているが、メインの memory には無い。実体は comix-os 案件の
+            memory（<code>projects/…comix-os/memory/</code>）にある
+          </td>
+          <td>
+            参照に「comix-os 案件の memory」と場所を補う（承認 4 で一緒に聞く）
+          </td>
+        </tr>
+        <tr>
+          <td><code>rules/feedback-rules.md</code> 見出し</td>
+          <td>処理済み範囲=2026-08-07</td>
+          <td>
+            会話ログの蒸留は実際に 08-07 で止まっている。08-07
+            以降の分は手動で足しただけ（G3 は 12-05
+            など）。表記を事実どおりに直す（承認 4）
+          </td>
+        </tr>
+        <tr>
+          <td><code>skills/transcript-search/scripts/search.sh</code></td>
+          <td>
+            長いパスの jsonl で <code>FileNotFoundError</code> になり、0
+            件で止まる
+          </td>
+          <td>
+            今回の調査は別スクリプトで代わりに検索した。不具合の修正は後続の作業にする
+          </td>
+        </tr>
+      </table>
+
+      <h3>
+        4-3. 要本人確認（ログ・送信箱で証拠が見つからず、決められないもの）9 件
+      </h3>
+      <ul class="small">
+        <li>
+          ご支援一覧 16 社の「未送付」: 一覧ページの URL
+          を送った記録は送信箱にありません。ただし面談は 12-01〜12-04
+          にすべて終わっています。記録が無いことは未送付の確定ではないので、本体の記述は変えません
+        </li>
+        <li>
+          マイホームパートナー: 診断とサイト刷新案は送付済み（送信箱
+          12-02〜12-04）。ご支援一覧のほうは送付の記録がありません
+        </li>
+        <li>
+          今流行り不動産の「Zoom 案内が未達の可能性」／新規受注フォロー 11-26
+          版だけにある 5 社／comix-os リファクタ計画の実施／新PC
+          の「触らないリスト」がまだ有効か／本人の操作・キー待ち 10 件（例:
+          Tailscale のスマホ側サインインは台帳で 127 日、agy 429 は 73 日）
+        </li>
+      </ul>
+      <p class="small">
+        あわせて、セキュリティ診断のメールを 11-26〜12-07 に 14
+        社へ送っていたことが送信箱で分かりました。索引には不要ですが、各社の本体への追記は後日でかまいません。
+      </p>
+
+      <h2>5. 重複の統合 — 12 グループ</h2>
+      <table>
+        <tr>
+          <th style="width: 18%">グループ</th>
+          <th style="width: 34%">ファイル</th>
+          <th style="width: 20%">食い違い</th>
+          <th>統合案（削除はしない）</th>
+        </tr>
+        <tr>
+          <td>A Chatwork 投稿</td>
+          <td>
+            chatwork-post-from-gitbash（12-05）／chatwork-curl-gitbash-encoding（11-06）
+          </td>
+          <td>軽微（解決手順が 2 通り）。現行は post-from-gitbash</td>
+          <td>
+            curl-encoding の先頭に「→ post-from-gitbash
+            に統合」。索引の行を差し替える
+          </td>
+        </tr>
+        <tr>
+          <td>C モデル体制</td>
+          <td>model-structure-3tier／subagent-model-watch</td>
+          <td><span class="tag r">あり</span> 4 章の #20・#21</td>
+          <td>
+            先頭に「現行は rules/subagent-model-optimization.md」。索引から外す
+          </td>
+        </tr>
+        <tr>
+          <td>D 週次の環境診断フック</td>
+          <td>env-audit-weekly-hook／skill-audit-refactor-automation</td>
+          <td><span class="tag r">あり</span> 両方古い（#22）</td>
+          <td>
+            残す側は skill-audit-refactor-automation。両方に置換済みの注記を足す
+          </td>
+        </tr>
+        <tr>
+          <td>E CLAUDE.md 肥大化対策</td>
+          <td>claude-md-pathscoped-pilot／-history</td>
+          <td>軽微（history に第 5 弾が無い）</td>
+          <td>history の先頭に「第 5 弾は pilot を見る」</td>
+        </tr>
+        <tr>
+          <td>F フォロー文面 3 規則</td>
+          <td>
+            followup-closing-eeasy-url／-no-false-apology／-dashboard-naming-copy-page
+          </td>
+          <td>なし</td>
+          <td>
+            索引の 3 行を 1 行に。本体を 1 本に束ねるのは任意（承認 2 の選択肢）
+          </td>
+        </tr>
+        <tr>
+          <td>G 受注フォロー 24 通／33 通</td>
+          <td>followup-new-orders-20261126／-1130</td>
+          <td>版違い（現行は 11-30）</td>
+          <td>11-26 の先頭に「現行は 11-30。この版だけの 5 社あり」</td>
+        </tr>
+        <tr>
+          <td>I LLMO</td>
+          <td>llmo-tools-status／llmo-system-project</td>
+          <td>なし</td>
+          <td>tools-status に「→ system-project の V1/V2 節と同内容」</td>
+        </tr>
+        <tr>
+          <td>K 顧問の旧額</td>
+          <td>顧客ページの記録 12 社ほか</td>
+          <td><span class="tag r">あり</span> 4 章の #2〜13</td>
+          <td>4 章の注記で対応</td>
+        </tr>
+        <tr>
+          <td>L 参照切れ</td>
+          <td>rules/business-context.md → github-pages-safe-browsing-flag</td>
+          <td>
+            別の案件（comix-os）の memory にあり、参照に場所が書かれていない
+          </td>
+          <td>4-2 のとおり</td>
+        </tr>
+        <tr>
+          <td>B・H・J</td>
+          <td>偽の成功 3 種／note cc シリーズ 6 本／TTS 系</td>
+          <td>なし</td>
+          <td>原因別・層別に分けた構造なので、統合しない</td>
+        </tr>
+      </table>
+      <p class="small">
+        常時読込の rules
+        とそっくり同じことを言っているだけで、索引から外せる行は 3
+        行（model-structure-3tier・cloudflared・chatwork-official-mcp）。詳細:
+        <code>work/04_duplicates.md</code>
+      </p>
+
+      <h2>6. 定期化の案（登録はしない）</h2>
+      <div class="note">
+        <b>形</b>: 新スキル
+        <code>memory-dreaming</code>（<code>/dream</code>）。固定の cron
+        は置きません。正本が変わったことをきっかけにして、実行するのは本人です。<br />
+        <b>頻度の考え方（記事に沿う）</b>:
+        記事は頻度を決めていません。全部を毎回検査するのは現実的でないとし、変わりやすい情報に集中すること、参照される頻度に合わせて間隔を変えることを、まだ答えの出ていない論点として挙げています。そこで、変わりやすい層（価格・送付状態・本番の版）だけを、変わったときに照合します。<br />
+        <b>レーン E との線引き</b>: <code>/skill-memory-audit</code> のレーン E
+        は、索引と実体の突合、リンク切れ、type
+        の分布、「待ち」の放置日数を見ます。Dreaming はそれらを見ず、次の 2
+        つだけを受け持ちます。<b
+          >① 正本・ログとの照合で値が正しいかを確かめて直す</b
+        >、<b>② 常時読込層への昇格候補を出す</b>。
+      </div>
+      <table>
+        <tr>
+          <th style="width: 18%">ハーネス要素</th>
+          <th>中身</th>
+        </tr>
+        <tr>
+          <td>入力の入口</td>
+          <td>
+            ① 正本の変更キュー
+            <code>~/.claude/state/dreaming_queue.jsonl</code>。PostToolUse
+            フックで、<code>comix_facts.md</code>・<code>fee_table.md</code>・<code
+              >rules/business-context.md</code
+            >
+            の編集と、台帳の「裁定済」化を 1 行ずつ記録する。② 手動の
+            <code>/dream &lt;旧値&gt;</code>（例: <code>/dream 240万</code>）
+          </td>
+        </tr>
+        <tr>
+          <td>参照してよい情報源</td>
+          <td>
+            memory 全体（他の projects も含む）、skills の雛形と
+            references、rules、台帳、会話ログ（キューの日付以降だけ）。Gmail・Chatwork・Notion
+            は見ない。送付状態は本人確認へ回す
+          </td>
+        </tr>
+        <tr>
+          <td>許可されたツール</td>
+          <td>
+            Read・Grep・Glob、ログ検索スクリプト、レポートの保存先への
+            Write。memory の Edit は承認後だけ。削除、Write での上書き、rules と
+            CLAUDE.md の直接編集は禁止
+          </td>
+        </tr>
+        <tr>
+          <td>手順の順番</td>
+          <td>
+            キューを読む → 旧値と新値を確定 → 旧値で横断検索 → 5
+            分類（生きた雛形／未送付の公開物／送付済みの記録／改定の経緯／誤検出）→
+            ログと照合 → レポート → 分類ごとに 1 問ずつ承認 → backups へ写し →
+            Edit → 実測 → キューを消化済みにする
+          </td>
+        </tr>
+        <tr>
+          <td>失敗時の再試行条件</td>
+          <td>
+            ログ検索の失敗は 1 回だけ再試行し、2
+            回目も失敗したら「ログ未照合」と明記して続ける。Edit
+            が「内容が変わった」で失敗したら、読み直して 1 回だけやり直す。2
+            回目は人間確認へ
+          </td>
+        </tr>
+        <tr>
+          <td>人間承認ポイント</td>
+          <td>
+            分類ごとに AskUserQuestion を 1 問（memory
+            の訂正・注記／索引の行の移動／rules・CLAUDE.md への昇格）。1
+            回の実行で最大 5 問
+          </td>
+        </tr>
+        <tr>
+          <td>終了条件</td>
+          <td>
+            キューが空になったら終わり。1 回で照合する事実は 5 件・30
+            分まで。承認待ちになったら止まり、台帳へ 1 行書く
+          </td>
+        </tr>
+        <tr>
+          <td>出力の保存先</td>
+          <td>
+            <code>03_出力\memory-dreaming-YYYYMMDD\report.html</code> と
+            <code>work\*.md</code>。裁定が出なかった分は
+            <code>pending_decisions.md</code> へ
+          </td>
+        </tr>
+        <tr>
+          <td>評価ルール</td>
+          <td>
+            ① 次回、同じ旧値が雛形と未送付ページで 0 件 ② 却下が 3
+            割を超えたら照合の精度を見直す ③ MEMORY.md が上限以内 ④ 承認の問いは
+            5 問以内 ⑤ キュー由来の訂正が 3 回続けて 0
+            件なら、フックを外して手動だけにする
+          </td>
+        </tr>
+      </table>
+      <p class="small">
+        <b>分岐は 3 つだけ</b>: ①再調査＝送付状態の証拠がログに 0
+        件なら、社名＋「送」で 1 回だけ広げて探す ②再試行＝上の失敗時
+        ③人間確認＝正本どうしが食い違う、送付状態が決まらない、昇格候補がある。
+      </p>
+      <div class="warn">
+        <b
+          >ワンイン・ワンアウト（アーカイブ候補）:
+          <code>skills/excel-converter</code> と
+          <code>commands/excel-converter.md</code></b
+        ><br />
+        根拠は 3 つです。①
+        <code>rules/skill-mapping-full.md:194</code> に「2026-11-06・90 日 0
+        回」で停止中とある。② <code>settings.json:249</code> で off
+        になっている。③ SKILL.md 53 行が呼ぶ
+        <code>scripts/convert.py</code> が実在しない（本日 ls。あるのは
+        <code>analyze_excel.py</code>
+        だけ）ので、起動しても動かない。代わりは外部スキル
+        <code>xlsx</code> です。移動先は
+        <code>skills/_archive_oneout_YYYYMMDD/</code
+        >（削除はしない）。スキルを新設するときにセットで行います。
+      </div>
+
+      <h2>7. この後の進め方</h2>
+      <h3>7-1. 承認（1 問ずつ聞きます）</h3>
+      <ol>
+        <li>
+          <b>訂正</b>: memory 内の 22 件。本体に「【12-07 訂正】」の 1
+          行を足す。旧額の注記 13 件と、状態のずれ・旧い記述 9 件
+        </li>
+        <li>
+          <b>重複の統合</b>: 6 本の先頭に「→ 統合先」の注記を足す。フォロー文面
+          3 本を 1 本に束ねるかどうかも選んでもらう
+        </li>
+        <li><b>索引の縮小</b>: 台帳 11-28 行の A／B／C</li>
+        <li>
+          <b>rules への昇格</b>: 推奨 3 件（Gmail MCP の URL
+          書き換え／記録が無い≠未送付／Chatwork 返信は相手 ID
+          を指名）。あわせて見出しの処理済み範囲の表記と、business-context.md
+          の参照切れも直す
+        </li>
+        <li>
+          <b>定期化の案</b>: 台帳に起票するかどうか（スキルの新設はしない）
+        </li>
+      </ol>
+      <h3>7-2. 後続の作業（このセッションでは行わない）</h3>
+      <ul>
+        <li>
+          雛形 6 ファイルと実績数字
+          277社・74名を正本に合わせ、ビルドして確かめる。プラグイン 3
+          件は本人の再アップロード用にまとめる
+        </li>
+        <li>
+          未送付 12
+          社の公開ページで顧問の額を差し替える。再公開は社ごとに確認する（対外の操作）
+        </li>
+        <li>
+          transcript-search の長いパスで落ちる不具合を直す。直したら
+          08-08〜12-07 の会話ログを差分で蒸留する
+        </li>
+      </ul>
+
+      <h2>8. 調査の限界</h2>
+      <ul class="small">
+        <li>
+          会話ログの検索ツールが不具合で使えず、代わりのスクリプトで検索しました。訂正の発言として当たったのは
+          11-14 以降だけで、08-08〜11-13 は memory の feedback 11
+          件で代えています
+        </li>
+        <li>
+          送付状態の確認は Gmail
+          の送信箱だけで、Chatwork・LINE・画面共有で渡した分は見ていません。証拠が無いものは「要本人確認」とし、「未送付」とは断定していません
+        </li>
+        <li>
+          今日更新された memory（12-07〜08 の 11
+          本）は、並行セッションが触っているため移動・統合の候補から外しました
+        </li>
+        <li>
+          4 本の調査の主張は、抜き取りで確かめました（旧額 3 点、食い違い 3
+          点、状態 4 点。すべて一致）
+        </li>
+      </ul>
+      <p class="small">
+        作業ファイル:
+        <code>work/01_price_facts.md</code
+        >（旧額）・<code>02_feedback_distill.md</code>（昇格）・<code>03_status_drift.md</code>（状態）・<code>04_duplicates.md</code>（重複）・<code>05_periodic_proposal.md</code>（定期化）・<code>06_MEMORY_draft.md</code>（索引の
+        A案）
+      </p>
+
+      <footer>
+        株式会社コミクス 社内用（顧客名・価格を含むため公開しない）／作成
+        2026-12-07
+      </footer>
+    </main>
+  </body>
+</html>
